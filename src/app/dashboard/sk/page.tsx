@@ -16,7 +16,8 @@ import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
 import { formatTanggalIndo, getTodayWIB } from '@/lib/date';
 import type { SuratKeputusan } from '@/types/kwarran';
-import { Loader2, Plus, Search, Trash2, X } from 'lucide-react';
+import FileUploadField from '@/components/FileUploadField';
+import { ExternalLink, Loader2, Plus, Search, Trash2, X } from 'lucide-react';
 
 export default function SkPage() {
   const { user } = useAuth();
@@ -32,6 +33,7 @@ export default function SkPage() {
     tentang: '',
     masa_bakti: '',
     status_sk: 'aktif' as SuratKeputusan['status_sk'],
+    file_url: '',
   });
 
   const loadData = async () => {
@@ -68,6 +70,7 @@ export default function SkPage() {
         tentang: '',
         masa_bakti: '',
         status_sk: 'aktif',
+        file_url: '',
       });
       await loadData();
     } catch (err) {
@@ -188,6 +191,13 @@ export default function SkPage() {
                 className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
               />
             </div>
+            <div className="sm:col-span-2 lg:col-span-3">
+              <FileUploadField
+                subfolder="sk"
+                value={form.file_url}
+                onChange={(url) => setForm({ ...form, file_url: url })}
+              />
+            </div>
           </div>
           <div className="flex justify-end gap-2">
             <button
@@ -263,7 +273,18 @@ export default function SkPage() {
                         <option value="dicabut">Dicabut</option>
                       </select>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      {item.file_url && (
+                        <a
+                          href={item.file_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg mr-1"
+                          title="Lihat Bukti di Drive"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                        </a>
+                      )}
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id)}

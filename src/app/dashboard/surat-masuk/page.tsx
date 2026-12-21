@@ -17,7 +17,8 @@ import { useAuth } from '@/context/AuthContext';
 import { formatTanggalIndo, getTodayWIB } from '@/lib/date';
 import { KWARRAN_INFO, STATUS_SURAT_MASUK } from '@/lib/constants';
 import type { MasterKlasifikasi, SuratMasuk } from '@/types/kwarran';
-import { Loader2, Pencil, Plus, Printer, Search, Trash2, X } from 'lucide-react';
+import FileUploadField from '@/components/FileUploadField';
+import { ExternalLink, Loader2, Pencil, Plus, Printer, Search, Trash2, X } from 'lucide-react';
 
 const EMPTY_FORM = {
   nomor_agenda: '',
@@ -30,6 +31,7 @@ const EMPTY_FORM = {
   klasifikasi: '',
   status: 'diterima' as SuratMasuk['status'],
   tindak_lanjut: '',
+  file_url: '',
 };
 
 export default function SuratMasukPage() {
@@ -100,6 +102,7 @@ export default function SuratMasukPage() {
       klasifikasi: item.klasifikasi || '',
       status: item.status || 'diterima',
       tindak_lanjut: item.tindak_lanjut || '',
+      file_url: item.file_url || '',
     });
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -338,6 +341,13 @@ export default function SuratMasukPage() {
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
                 />
               </div>
+              <div className="sm:col-span-2 lg:col-span-3">
+                <FileUploadField
+                  subfolder="surat_masuk"
+                  value={form.file_url}
+                  onChange={(url) => setForm({ ...form, file_url: url })}
+                />
+              </div>
             </div>
             <div className="flex justify-end gap-2">
               <button
@@ -425,6 +435,17 @@ export default function SuratMasukPage() {
                         </select>
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
+                        {item.file_url && (
+                          <a
+                            href={item.file_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg mr-1"
+                            title="Lihat Bukti di Drive"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </a>
+                        )}
                         <button
                           type="button"
                           onClick={() => handlePrintDisposisi(item)}
