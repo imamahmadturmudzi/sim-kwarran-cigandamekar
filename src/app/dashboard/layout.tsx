@@ -77,9 +77,11 @@ export default function DashboardLayout({
       >
         <div className="h-16 px-5 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-900 text-amber-50 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
+            <img
+              src="/icon-192.png"
+              alt="Logo SIM-Kwarran"
+              className="w-9 h-9 rounded-xl object-contain shrink-0 bg-white border border-slate-200 p-0.5"
+            />
             <div className="leading-tight">
               <p className="text-sm font-bold text-slate-900">SIM-Kwarran</p>
               <p className="text-[11px] text-slate-500">Cigandamekar</p>
