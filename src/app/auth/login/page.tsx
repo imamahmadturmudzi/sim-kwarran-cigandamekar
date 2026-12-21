@@ -33,9 +33,11 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-amber-900 text-amber-50 flex items-center justify-center mb-4 shadow-sm">
-            <ShieldCheck className="w-8 h-8" />
-          </div>
+          <img
+            src="/icon-192.png"
+            alt="Logo SIM-Kwarran Cigandamekar"
+            className="w-16 h-16 rounded-2xl object-contain mb-4 shadow-sm bg-white p-1 border border-slate-200"
+          />
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
             SIM-Kwarran Cigandamekar
           </h1>
