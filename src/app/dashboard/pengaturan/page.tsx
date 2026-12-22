@@ -51,7 +51,7 @@ export default function PengaturanPage() {
   if (loading) {
     return (
       <div className="flex justify-center py-12">
-        <Loader2 className="w-6 h-6 animate-spin text-amber-900" />
+        <Loader2 className="w-6 h-6 animate-spin text-orange-600" />
       </div>
     );
   }
@@ -183,6 +183,27 @@ export default function PengaturanPage() {
           </div>
         </div>
 
+        <div className="space-y-4">
+          <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">
+            Keamanan Login
+          </h2>
+          <div className="max-w-xs">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
+              Kode Akses Khusus (Password Login)
+            </label>
+            <input
+              type="text"
+              required
+              value={form.access_code}
+              onChange={(e) => setForm({ ...form, access_code: e.target.value })}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
+            />
+            <p className="text-[11px] text-slate-500 mt-1">
+              Diminta satu kali setelah login dengan akun Google di perangkat baru.
+            </p>
+          </div>
+        </div>
+
         <div className="flex items-center justify-between pt-2">
           <div>
             {savedMsg && (
@@ -195,7 +216,7 @@ export default function PengaturanPage() {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-amber-900 text-white hover:bg-amber-950 disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm disabled:opacity-60"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Simpan Pengaturan

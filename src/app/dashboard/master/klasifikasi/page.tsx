@@ -190,7 +190,7 @@ export default function MasterDataPage() {
             <button
               type="submit"
               disabled={saving}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-amber-900 text-white hover:bg-amber-950 disabled:opacity-60"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm disabled:opacity-60"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
               Simpan Klasifikasi
@@ -200,7 +200,7 @@ export default function MasterDataPage() {
           <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 overflow-hidden">
             {loading ? (
               <div className="p-8 flex justify-center">
-                <Loader2 className="w-5 h-5 animate-spin text-amber-900" />
+                <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
               </div>
             ) : klasifikasiList.length === 0 ? (
               <p className="p-8 text-center text-sm text-slate-500">
@@ -296,7 +296,7 @@ export default function MasterDataPage() {
             <button
               type="submit"
               disabled={saving}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-amber-900 text-white hover:bg-amber-950 disabled:opacity-60"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm disabled:opacity-60"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
               Simpan Gudep
@@ -306,7 +306,7 @@ export default function MasterDataPage() {
           <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 overflow-hidden">
             {loading ? (
               <div className="p-8 flex justify-center">
-                <Loader2 className="w-5 h-5 animate-spin text-amber-900" />
+                <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
               </div>
             ) : gudepList.length === 0 ? (
               <p className="p-8 text-center text-sm text-slate-500">

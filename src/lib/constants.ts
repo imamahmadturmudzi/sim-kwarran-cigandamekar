@@ -44,4 +44,5 @@ export const DEFAULT_PENGATURAN = {
   ketua_nta: '09.08.00.060380.0002',
   sekretaris_nama: 'Agung Rahma, S.Pd',
   sekretaris_nta: '09.08.32.300994.0001',
+  access_code: '20262029',
 };

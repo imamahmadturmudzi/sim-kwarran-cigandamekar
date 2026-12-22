@@ -190,7 +190,7 @@ export default function SuratMasukPage() {
           <button
             type="button"
             onClick={showForm ? closeForm : openCreateForm}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-amber-900 text-white hover:bg-amber-950 transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm transition-colors"
           >
             {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             {showForm ? 'Tutup Form' : 'Catat Surat Masuk'}
@@ -369,7 +369,7 @@ export default function SuratMasukPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-amber-900 text-white hover:bg-amber-950 disabled:opacity-60"
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm disabled:opacity-60"
               >
                 {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                 {editingId ? 'Simpan Perubahan' : 'Simpan Surat Masuk'}
@@ -392,7 +392,7 @@ export default function SuratMasukPage() {
 
           {loading ? (
             <div className="p-10 flex justify-center">
-              <Loader2 className="w-6 h-6 animate-spin text-amber-900" />
+              <Loader2 className="w-6 h-6 animate-spin text-orange-600" />
             </div>
           ) : filtered.length === 0 ? (
             <p className="p-10 text-center text-sm text-slate-500">

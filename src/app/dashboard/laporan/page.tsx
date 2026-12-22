@@ -129,7 +129,7 @@ export default function LaporanPage() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-amber-900 text-white hover:bg-amber-950"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm"
           >
             <Printer className="w-4 h-4" />
             Cetak
@@ -216,7 +216,7 @@ export default function LaporanPage() {
 
         {loading ? (
           <div className="p-10 flex justify-center">
-            <Loader2 className="w-6 h-6 animate-spin text-amber-900" />
+            <Loader2 className="w-6 h-6 animate-spin text-orange-600" />
           </div>
         ) : rows.length === 0 ? (
           <p className="p-10 text-center text-sm text-slate-500">

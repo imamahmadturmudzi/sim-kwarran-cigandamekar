@@ -40,20 +40,26 @@ export default function DashboardLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.replace('/auth/login');
+    if (!loading) {
+      const verified =
+        typeof window !== 'undefined' &&
+        localStorage.getItem('sikwacimekar_verified') === 'true';
+      if (!user || !verified) {
+        router.replace('/auth/login');
+      }
     }
   }, [user, loading, router]);
 
   if (loading || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="w-7 h-7 animate-spin text-amber-900" />
+        <Loader2 className="w-7 h-7 animate-spin text-orange-600" />
       </div>
     );
   }
 
   const handleLogout = async () => {
+    localStorage.removeItem('sikwacimekar_verified');
     await logout();
     router.replace('/auth/login');
   };
@@ -106,10 +112,11 @@ export default function DashboardLayout({
                 key={item.href}
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                // Menu aktif dengan gradasi cokelat + oranye
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
                   active
-                    ? 'bg-amber-900 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-gradient-to-r from-amber-900 to-orange-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-orange-50 hover:text-orange-700'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -138,7 +145,7 @@ export default function DashboardLayout({
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-20 print:hidden">
+        <header className="h-16 bg-white border-b-2 border-orange-500/80 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-20 print:hidden">
           <button
             type="button"
             className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900"
