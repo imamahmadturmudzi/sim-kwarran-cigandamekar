@@ -9,14 +9,13 @@ import {
   LayoutDashboard,
   Inbox,
   Send,
-  StickyNote,
   FileText,
   FolderKanban,
   Printer,
+  Settings,
   LogOut,
   Menu,
   X,
-  ShieldCheck,
   Loader2,
 } from 'lucide-react';
 
@@ -24,10 +23,10 @@ const NAV_ITEMS = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/dashboard/surat-masuk', label: 'Surat Masuk', icon: Inbox },
   { href: '/dashboard/surat-keluar', label: 'Surat Keluar', icon: Send },
-  { href: '/dashboard/memo', label: 'Memo Internal', icon: StickyNote },
   { href: '/dashboard/sk', label: 'Arsip SK', icon: FileText },
   { href: '/dashboard/master/klasifikasi', label: 'Klasifikasi & Gudep', icon: FolderKanban },
   { href: '/dashboard/laporan', label: 'Laporan & Cetak', icon: Printer },
+  { href: '/dashboard/pengaturan', label: 'Pengaturan', icon: Settings },
 ];
 
 export default function DashboardLayout({
@@ -61,7 +60,6 @@ export default function DashboardLayout({
 
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
-      {/* Overlay mobile */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 bg-slate-900/40 z-30 lg:hidden"
@@ -69,9 +67,8 @@ export default function DashboardLayout({
         />
       )}
 
-      {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 lg:translate-x-0 lg:static ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 lg:translate-x-0 lg:static print:hidden ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -79,12 +76,12 @@ export default function DashboardLayout({
           <div className="flex items-center gap-2.5">
             <img
               src="/icon-192.png"
-              alt="Logo SIM-Kwarran"
+              alt="Logo SIKWACIMEKAR"
               className="w-9 h-9 rounded-xl object-contain shrink-0 bg-white border border-slate-200 p-0.5"
             />
             <div className="leading-tight">
-              <p className="text-sm font-bold text-slate-900">SIM-Kwarran</p>
-              <p className="text-[11px] text-slate-500">Cigandamekar</p>
+              <p className="text-sm font-bold text-slate-900">SIKWACIMEKAR</p>
+              <p className="text-[11px] text-slate-500">Kwarran Cigandamekar</p>
             </div>
           </div>
           <button
@@ -140,9 +137,8 @@ export default function DashboardLayout({
         </div>
       </aside>
 
-      {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-20">
+        <header className="h-16 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-20 print:hidden">
           <button
             type="button"
             className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900"
@@ -155,7 +151,7 @@ export default function DashboardLayout({
           </p>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto print:p-0 print:max-w-none">
           {children}
         </main>
       </div>

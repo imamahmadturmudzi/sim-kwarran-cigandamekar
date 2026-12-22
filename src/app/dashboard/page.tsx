@@ -6,31 +6,19 @@ import Link from 'next/link';
 import { collection, getCountFromServer, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { getCurrentMonthWIB, formatTanggalIndo, getTodayWIB } from '@/lib/date';
-import {
-  Inbox,
-  Send,
-  StickyNote,
-  FileText,
-  ArrowRight,
-  AlertCircle,
-  Loader2,
-} from 'lucide-react';
+import { Inbox, Send, FileText, Loader2 } from 'lucide-react';
 
 interface DashboardStats {
   suratMasukBulanIni: number;
   suratKeluarBulanIni: number;
-  perluRekomendasi: number;
   totalSkAktif: number;
-  totalMemoAktif: number;
 }
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats>({
     suratMasukBulanIni: 0,
     suratKeluarBulanIni: 0,
-    perluRekomendasi: 0,
     totalSkAktif: 0,
-    totalMemoAktif: 0,
   });
   const [loading, setLoading] = useState(true);
   const currentMonth = getCurrentMonthWIB();
@@ -41,13 +29,7 @@ export default function DashboardPage() {
         const startMonth = `${currentMonth}-01`;
         const endMonth = `${currentMonth}-31`;
 
-        const [
-          masukSnap,
-          keluarSnap,
-          rekomendasiSnap,
-          skSnap,
-          memoSnap,
-        ] = await Promise.all([
+        const [masukSnap, keluarSnap, skSnap] = await Promise.all([
           getCountFromServer(
             query(
               collection(db, 'surat_masuk'),
@@ -64,20 +46,8 @@ export default function DashboardPage() {
           ),
           getCountFromServer(
             query(
-              collection(db, 'surat_masuk'),
-              where('status', '==', 'perlu_rekomendasi')
-            )
-          ),
-          getCountFromServer(
-            query(
               collection(db, 'surat_keputusan'),
               where('status_sk', '==', 'aktif')
-            )
-          ),
-          getCountFromServer(
-            query(
-              collection(db, 'memo_internal'),
-              where('status', '==', 'aktif')
             )
           ),
         ]);
@@ -85,9 +55,7 @@ export default function DashboardPage() {
         setStats({
           suratMasukBulanIni: masukSnap.data().count,
           suratKeluarBulanIni: keluarSnap.data().count,
-          perluRekomendasi: rekomendasiSnap.data().count,
           totalSkAktif: skSnap.data().count,
-          totalMemoAktif: memoSnap.data().count,
         });
       } catch (err) {
         console.error('Gagal memuat statistik dashboard:', err);
@@ -121,46 +89,23 @@ export default function DashboardPage() {
       icon: FileText,
       color: 'text-amber-800 bg-amber-50',
     },
-    {
-      title: 'Memo Internal Aktif',
-      value: stats.totalMemoAktif,
-      href: '/dashboard/memo',
-      icon: StickyNote,
-      color: 'text-purple-700 bg-purple-50',
-    },
   ];
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Dashboard Tata Usaha</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Dashboard SIKWACIMEKAR</h1>
         <p className="text-sm text-slate-500 mt-1">
           Ringkasan administrasi Kwarran Cigandamekar &bull; {formatTanggalIndo(getTodayWIB())}
         </p>
       </div>
-
-      {stats.perluRekomendasi > 0 && (
-        <Link
-          href="/dashboard/surat-masuk"
-          className="flex items-center justify-between p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100/70 transition-colors"
-        >
-          <div className="flex items-center gap-3">
-            <AlertCircle className="w-5 h-5 shrink-0 text-amber-700" />
-            <p className="text-sm font-medium">
-              Ada <strong>{stats.perluRekomendasi}</strong> surat masuk Gudep yang menunggu{' '}
-              <strong>rekomendasi / pengantar ke Kwarcab</strong>.
-            </p>
-          </div>
-          <ArrowRight className="w-4 h-4 shrink-0" />
-        </Link>
-      )}
 
       {loading ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="w-6 h-6 animate-spin text-amber-900" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {cards.map((card) => {
             const Icon = card.icon;
             return (

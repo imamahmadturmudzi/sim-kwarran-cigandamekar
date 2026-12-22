@@ -19,6 +19,19 @@ import type { MasterKlasifikasi, SuratKeluar } from '@/types/kwarran';
 import FileUploadField from '@/components/FileUploadField';
 import { ExternalLink, Loader2, Plus, Search, Trash2, X } from 'lucide-react';
 
+const PILIHAN_PERIHAL = [
+  'Undangan',
+  'Surat Mandat',
+  'Surat Edaran',
+  'Pemberitahuan',
+  'Permohonan',
+  'Rekomendasi',
+  'Surat Pengantar',
+  'Surat Tugas',
+  'Keterangan',
+  'Lainnya',
+];
+
 export default function SuratKeluarPage() {
   const { user } = useAuth();
   const [items, setItems] = useState<SuratKeluar[]>([]);
@@ -32,10 +45,9 @@ export default function SuratKeluarPage() {
     nomor_surat: '',
     tanggal_surat: getTodayWIB(),
     tujuan_surat: '',
-    perihal: '',
+    perihal: 'Undangan',
     klasifikasi: '',
     sifat: 'biasa' as SuratKeluar['sifat'],
-    penandatangan: 'Ketua Kwarran Cigandamekar',
     file_url: '',
   });
 
@@ -75,10 +87,9 @@ export default function SuratKeluarPage() {
         nomor_surat: '',
         tanggal_surat: getTodayWIB(),
         tujuan_surat: '',
-        perihal: '',
+        perihal: 'Undangan',
         klasifikasi: '',
         sifat: 'biasa',
-        penandatangan: 'Ketua Kwarran Cigandamekar',
         file_url: '',
       });
       await loadData();
@@ -202,25 +213,20 @@ export default function SuratKeluarPage() {
                 ))}
               </select>
             </div>
-            <div className="sm:col-span-2">
+            <div className="sm:col-span-2 lg:col-span-3">
               <label className="block text-xs font-medium text-slate-600 mb-1">Perihal *</label>
-              <input
-                type="text"
+              <select
                 required
-                placeholder="Ringkasan isi surat"
                 value={form.perihal}
                 onChange={(e) => setForm({ ...form, perihal: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Penandatangan</label>
-              <input
-                type="text"
-                value={form.penandatangan}
-                onChange={(e) => setForm({ ...form, penandatangan: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
-              />
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white"
+              >
+                {PILIHAN_PERIHAL.map((pilihan) => (
+                  <option key={pilihan} value={pilihan}>
+                    {pilihan}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="sm:col-span-2 lg:col-span-3">
               <FileUploadField

@@ -7,6 +7,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   orderBy,
   query,
@@ -15,7 +16,7 @@ import {
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
 import { formatTanggalIndo, getTodayWIB } from '@/lib/date';
-import { KWARRAN_INFO, STATUS_SURAT_MASUK } from '@/lib/constants';
+import { DEFAULT_PENGATURAN, PILIHAN_PERIHAL, SIFAT_SURAT } from '@/lib/constants';
 import type { MasterKlasifikasi, SuratMasuk } from '@/types/kwarran';
 import FileUploadField from '@/components/FileUploadField';
 import { ExternalLink, Loader2, Pencil, Plus, Printer, Search, Trash2, X } from 'lucide-react';
@@ -27,37 +28,48 @@ const EMPTY_FORM = {
   tanggal_terima: getTodayWIB(),
   asal_surat: '',
   gudep: '',
-  perihal: '',
+  perihal: 'Undangan',
+  deskripsi: '',
   klasifikasi: '',
-  status: 'diterima' as SuratMasuk['status'],
+  sifat: 'biasa',
   tindak_lanjut: '',
   file_url: '',
 };
 
+type SuratMasukExt = SuratMasuk & {
+  deskripsi?: string;
+  sifat?: string;
+};
+
 export default function SuratMasukPage() {
   const { user } = useAuth();
-  const [items, setItems] = useState<SuratMasuk[]>([]);
+  const [items, setItems] = useState<SuratMasukExt[]>([]);
   const [klasifikasiList, setKlasifikasiList] = useState<MasterKlasifikasi[]>([]);
+  const [pengaturan, setPengaturan] = useState(DEFAULT_PENGATURAN);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [printItem, setPrintItem] = useState<SuratMasuk | null>(null);
+  const [printItem, setPrintItem] = useState<SuratMasukExt | null>(null);
 
   const [form, setForm] = useState(EMPTY_FORM);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [smSnap, klasSnap] = await Promise.all([
+      const [smSnap, klasSnap, settingSnap] = await Promise.all([
         getDocs(query(collection(db, 'surat_masuk'), orderBy('created_at', 'desc'))),
         getDocs(query(collection(db, 'master_klasifikasi'), orderBy('kode', 'asc'))),
+        getDoc(doc(db, 'pengaturan', 'umum')),
       ]);
-      setItems(smSnap.docs.map((d) => ({ id: d.id, ...d.data() } as SuratMasuk)));
+      setItems(smSnap.docs.map((d) => ({ id: d.id, ...d.data() } as SuratMasukExt)));
       setKlasifikasiList(
         klasSnap.docs.map((d) => ({ id: d.id, ...d.data() } as MasterKlasifikasi))
       );
+      if (settingSnap.exists()) {
+        setPengaturan({ ...DEFAULT_PENGATURAN, ...settingSnap.data() });
+      }
     } catch (err) {
       console.error('Gagal memuat surat masuk:', err);
     } finally {
@@ -69,7 +81,6 @@ export default function SuratMasukPage() {
     loadData();
   }, []);
 
-  // Generator nomor agenda otomatis (mis. 001, 002, dst.)
   const generateNextAgenda = () => {
     const maxNum = items.reduce((max, item) => {
       const num = parseInt(item.nomor_agenda, 10);
@@ -89,7 +100,7 @@ export default function SuratMasukPage() {
     setShowForm(true);
   };
 
-  const openEditForm = (item: SuratMasuk) => {
+  const openEditForm = (item: SuratMasukExt) => {
     setEditingId(item.id || null);
     setForm({
       nomor_agenda: item.nomor_agenda || '',
@@ -98,9 +109,10 @@ export default function SuratMasukPage() {
       tanggal_terima: item.tanggal_terima || getTodayWIB(),
       asal_surat: item.asal_surat || '',
       gudep: item.gudep || '',
-      perihal: item.perihal || '',
+      perihal: item.perihal || 'Undangan',
+      deskripsi: item.deskripsi || '',
       klasifikasi: item.klasifikasi || '',
-      status: item.status || 'diterima',
+      sifat: item.sifat || 'biasa',
       tindak_lanjut: item.tindak_lanjut || '',
       file_url: item.file_url || '',
     });
@@ -119,9 +131,7 @@ export default function SuratMasukPage() {
     setSaving(true);
     try {
       if (editingId) {
-        await updateDoc(doc(db, 'surat_masuk', editingId), {
-          ...form,
-        });
+        await updateDoc(doc(db, 'surat_masuk', editingId), { ...form });
       } else {
         await addDoc(collection(db, 'surat_masuk'), {
           ...form,
@@ -139,16 +149,6 @@ export default function SuratMasukPage() {
     }
   };
 
-  const handleStatusChange = async (id: string | undefined, status: SuratMasuk['status']) => {
-    if (!id) return;
-    try {
-      await updateDoc(doc(db, 'surat_masuk', id), { status });
-      await loadData();
-    } catch (err) {
-      console.error('Gagal mengubah status:', err);
-    }
-  };
-
   const handleDelete = async (id?: string) => {
     if (!id || !confirm('Yakin ingin menghapus surat masuk ini?')) return;
     try {
@@ -159,7 +159,7 @@ export default function SuratMasukPage() {
     }
   };
 
-  const handlePrintDisposisi = (item: SuratMasuk) => {
+  const handlePrintDisposisi = (item: SuratMasukExt) => {
     setPrintItem(item);
     setTimeout(() => {
       window.print();
@@ -172,14 +172,13 @@ export default function SuratMasukPage() {
       item.nomor_surat.toLowerCase().includes(q) ||
       item.asal_surat.toLowerCase().includes(q) ||
       item.perihal.toLowerCase().includes(q) ||
-      item.klasifikasi.toLowerCase().includes(q) ||
+      (item.deskripsi || '').toLowerCase().includes(q) ||
       item.nomor_agenda.toLowerCase().includes(q)
     );
   });
 
   return (
     <div className="space-y-6">
-      {/* Tampilan Layar Biasa (Disembunyikan saat Print) */}
       <div className="space-y-6 print:hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
@@ -214,7 +213,6 @@ export default function SuratMasukPage() {
                 <input
                   type="text"
                   required
-                  placeholder="mis. 001"
                   value={form.nomor_agenda}
                   onChange={(e) => setForm({ ...form, nomor_agenda: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
@@ -227,7 +225,6 @@ export default function SuratMasukPage() {
                 <input
                   type="text"
                   required
-                  placeholder="mis. 012/09.18-A"
                   value={form.nomor_surat}
                   onChange={(e) => setForm({ ...form, nomor_surat: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
@@ -240,7 +237,6 @@ export default function SuratMasukPage() {
                 <input
                   list="klasifikasi-options"
                   required
-                  placeholder="Pilih atau ketik kode"
                   value={form.klasifikasi}
                   onChange={(e) => setForm({ ...form, klasifikasi: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
@@ -278,15 +274,15 @@ export default function SuratMasukPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Status</label>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Sifat Surat
+                </label>
                 <select
-                  value={form.status}
-                  onChange={(e) =>
-                    setForm({ ...form, status: e.target.value as SuratMasuk['status'] })
-                  }
+                  value={form.sifat}
+                  onChange={(e) => setForm({ ...form, sifat: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white"
                 >
-                  {STATUS_SURAT_MASUK.map((s) => (
+                  {SIFAT_SURAT.map((s) => (
                     <option key={s.value} value={s.value}>
                       {s.label}
                     </option>
@@ -300,7 +296,6 @@ export default function SuratMasukPage() {
                 <input
                   type="text"
                   required
-                  placeholder="mis. Kwarcab Kuningan / Gudep MTsN 10 Kuningan"
                   value={form.asal_surat}
                   onChange={(e) => setForm({ ...form, asal_surat: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
@@ -312,7 +307,6 @@ export default function SuratMasukPage() {
                 </label>
                 <input
                   type="text"
-                  placeholder="mis. 32.045 / 32.046"
                   value={form.gudep}
                   onChange={(e) => setForm({ ...form, gudep: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
@@ -320,12 +314,28 @@ export default function SuratMasukPage() {
               </div>
               <div className="sm:col-span-2 lg:col-span-3">
                 <label className="block text-xs font-medium text-slate-600 mb-1">Perihal *</label>
-                <input
-                  type="text"
+                <select
                   required
-                  placeholder="Ringkasan isi surat"
                   value={form.perihal}
                   onChange={(e) => setForm({ ...form, perihal: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white"
+                >
+                  {PILIHAN_PERIHAL.map((pilihan) => (
+                    <option key={pilihan} value={pilihan}>
+                      {pilihan}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-2 lg:col-span-3">
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Deskripsi Surat (Opsional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Keterangan tambahan mengenai isi surat"
+                  value={form.deskripsi}
+                  onChange={(e) => setForm({ ...form, deskripsi: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
                 />
               </div>
@@ -335,7 +345,6 @@ export default function SuratMasukPage() {
                 </label>
                 <input
                   type="text"
-                  placeholder="Opsional"
                   value={form.tindak_lanjut}
                   onChange={(e) => setForm({ ...form, tindak_lanjut: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
@@ -374,7 +383,7 @@ export default function SuratMasukPage() {
             <Search className="w-4 h-4 text-slate-400" />
             <input
               type="text"
-              placeholder="Cari no. agenda, nomor surat, asal, perihal, atau klasifikasi..."
+              placeholder="Cari no. agenda, nomor surat, asal, perihal, atau deskripsi..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full text-sm focus:outline-none"
@@ -396,9 +405,9 @@ export default function SuratMasukPage() {
                   <tr>
                     <th className="px-4 py-3">Agenda</th>
                     <th className="px-4 py-3">No. Surat / Tgl</th>
-                    <th className="px-4 py-3">Asal &amp; Perihal</th>
-                    <th className="px-4 py-3">Klasifikasi</th>
-                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Asal &amp; Deskripsi</th>
+                    <th className="px-4 py-3">Perihal</th>
+                    <th className="px-4 py-3">Sifat</th>
                     <th className="px-4 py-3 text-right">Aksi</th>
                   </tr>
                 </thead>
@@ -414,25 +423,15 @@ export default function SuratMasukPage() {
                       </td>
                       <td className="px-4 py-3">
                         <p className="font-medium text-slate-800">{item.asal_surat}</p>
-                        <p className="text-xs text-slate-600">{item.perihal}</p>
+                        {item.deskripsi && (
+                          <p className="text-xs text-slate-500">{item.deskripsi}</p>
+                        )}
                       </td>
-                      <td className="px-4 py-3 text-xs font-medium text-slate-600">
-                        {item.klasifikasi}
+                      <td className="px-4 py-3 text-xs font-medium text-slate-700">
+                        {item.perihal}
                       </td>
-                      <td className="px-4 py-3">
-                        <select
-                          value={item.status}
-                          onChange={(e) =>
-                            handleStatusChange(item.id, e.target.value as SuratMasuk['status'])
-                          }
-                          className="text-xs font-medium px-2 py-1 rounded-lg border border-slate-200 bg-white"
-                        >
-                          {STATUS_SURAT_MASUK.map((s) => (
-                            <option key={s.value} value={s.value}>
-                              {s.label}
-                            </option>
-                          ))}
-                        </select>
+                      <td className="px-4 py-3 capitalize text-xs text-slate-600">
+                        {item.sifat || 'biasa'}
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         {item.file_url && (
@@ -480,15 +479,33 @@ export default function SuratMasukPage() {
         </div>
       </div>
 
-      {/* Template Cetak Lembar Disposisi (Hanya tampil saat Print) */}
+      {/* Template Cetak Disposisi Dinamis */}
       {printItem && (
         <div className="hidden print:block text-black bg-white p-6">
-          <div className="text-center border-b-2 border-black pb-3 mb-4">
-            <p className="text-xs font-semibold uppercase tracking-wide">
-              Gerakan Pramuka &bull; {KWARRAN_INFO.kwarcab}
-            </p>
-            <h1 className="text-lg font-bold uppercase mt-0.5">{KWARRAN_INFO.nama}</h1>
-            <p className="text-xs">{KWARRAN_INFO.alamat}</p>
+          <div className="flex items-center justify-between gap-4 border-b-4 border-double border-black pb-3 mb-5">
+            <img
+              src="/logo-kitri.png"
+              alt="Logo Kitri"
+              className="w-20 h-20 object-contain shrink-0"
+            />
+            <div className="text-center flex-1">
+              <p className="text-sm font-bold uppercase tracking-wide">GERAKAN PRAMUKA</p>
+              <h1 className="text-xl font-extrabold uppercase leading-tight">
+                {pengaturan.nama_kwarran}
+              </h1>
+              <p className="text-xs font-semibold mt-0.5">{pengaturan.kwarcab}</p>
+              {pengaturan.alamat && (
+                <p className="text-[10px] italic mt-0.5">{pengaturan.alamat}</p>
+              )}
+              {pengaturan.email && (
+                <p className="text-[10px] italic">E-mail: {pengaturan.email}</p>
+              )}
+            </div>
+            <img
+              src="/logo-kwarran.png"
+              alt="Logo Kwarran Cigandamekar"
+              className="w-20 h-20 object-contain shrink-0"
+            />
           </div>
 
           <h2 className="text-center text-base font-bold underline mb-5">LEMBAR DISPOSISI</h2>
@@ -507,42 +524,34 @@ export default function SuratMasukPage() {
                 <td className="border border-black p-2">{printItem.nomor_surat}</td>
               </tr>
               <tr>
-                <td className="border border-black p-2 font-semibold">Tanggal Surat</td>
-                <td className="border border-black p-2">
-                  {formatTanggalIndo(printItem.tanggal_surat)}
+                <td className="border border-black p-2 font-semibold">Tanggal Surat / Sifat</td>
+                <td className="border border-black p-2 capitalize">
+                  {formatTanggalIndo(printItem.tanggal_surat)} &bull; {printItem.sifat || 'biasa'}
                 </td>
               </tr>
               <tr>
-                <td className="border border-black p-2 font-semibold">Tanggal Diterima / No. Agenda</td>
+                <td className="border border-black p-2 font-semibold">
+                  Tanggal Diterima / No. Agenda
+                </td>
                 <td className="border border-black p-2">
                   {formatTanggalIndo(printItem.tanggal_terima)} &bull; Agenda No.{' '}
                   <strong>{printItem.nomor_agenda}</strong>
                 </td>
               </tr>
               <tr>
-                <td className="border border-black p-2 font-semibold">Klasifikasi</td>
-                <td className="border border-black p-2">{printItem.klasifikasi}</td>
-              </tr>
-              <tr>
-                <td className="border border-black p-2 font-semibold align-top">Perihal</td>
-                <td className="border border-black p-2 min-h-[60px]">{printItem.perihal}</td>
+                <td className="border border-black p-2 font-semibold">Perihal</td>
+                <td className="border border-black p-2">{printItem.perihal}</td>
               </tr>
               <tr>
                 <td className="border border-black p-2 font-semibold align-top">
-                  Diteruskan Kepada
+                  Deskripsi / Catatan
                 </td>
-                <td className="border border-black p-2 h-20 align-top">
-                  <div className="space-y-1 text-xs">
-                    <p>&#9744; Ketua Kwarran</p>
-                    <p>&#9744; Sekretaris / Bendahara</p>
-                    <p>&#9744; Andalan / Bidang: _______________________</p>
-                  </div>
+                <td className="border border-black p-2 min-h-[60px]">
+                  {printItem.deskripsi || '-'}
                 </td>
               </tr>
               <tr>
-                <td className="border border-black p-2 font-semibold align-top">
-                  Isi Disposisi / Catatan
-                </td>
+                <td className="border border-black p-2 font-semibold align-top">Isi Disposisi</td>
                 <td className="border border-black p-2 h-28 align-top">
                   {printItem.tindak_lanjut || ''}
                 </td>
@@ -551,11 +560,14 @@ export default function SuratMasukPage() {
           </table>
 
           <div className="mt-8 flex justify-end text-sm">
-            <div className="text-center w-60">
-              <p>Cigandamekar, {formatTanggalIndo(getTodayWIB())}</p>
+            <div className="text-center w-64">
+              <p>
+                {pengaturan.tempat_surat}, {formatTanggalIndo(getTodayWIB())}
+              </p>
               <p className="font-semibold mt-1">Ketua Kwarran Cigandamekar</p>
               <div className="h-16" />
-              <p className="underline">( ........................................ )</p>
+              <p className="font-bold underline">{pengaturan.ketua_nama}</p>
+              {pengaturan.ketua_nta && <p className="text-xs">NTA. {pengaturan.ketua_nta}</p>}
             </div>
           </div>
         </div>

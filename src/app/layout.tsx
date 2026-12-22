@@ -7,13 +7,13 @@ import { AuthProvider } from '@/context/AuthContext';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'SIM-Kwarran Cigandamekar',
-  description: 'Sistem Informasi Manajemen Persuratan & Arsip SK Kwarran Cigandamekar',
+  title: 'SIKWACIMEKAR',
+  description: 'Sistem Informasi Kwartir Ranting Cigandamekar',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'SIM-Kwarran',
+    title: 'SIKWACIMEKAR',
   },
   icons: {
     icon: '/icon-192.png',

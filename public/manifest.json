@@ -1,7 +1,7 @@
 {
-  "name": "SIM-Kwarran Cigandamekar",
-  "short_name": "SIM-Kwarran",
-  "description": "Sistem Informasi Manajemen Persuratan & Arsip SK Kwarran Cigandamekar",
+  "name": "SIKWACIMEKAR",
+  "short_name": "SIKWACIMEKAR",
+  "description": "Sistem Informasi Kwartir Ranting Cigandamekar",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",

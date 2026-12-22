@@ -35,11 +35,11 @@ export default function LoginPage() {
         <div className="flex flex-col items-center mb-8">
           <img
             src="/icon-192.png"
-            alt="Logo SIM-Kwarran Cigandamekar"
+            alt="Logo SIKWACIMEKAR"
             className="w-16 h-16 rounded-2xl object-contain mb-4 shadow-sm bg-white p-1 border border-slate-200"
           />
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            SIM-Kwarran Cigandamekar
+            SIKWACIMEKAR
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             Sistem Administrasi Persuratan &amp; Arsip SK
