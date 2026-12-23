@@ -10,27 +10,25 @@ import {
   getDocs,
   orderBy,
   query,
+  updateDoc,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
 import { formatTanggalIndo, getTodayWIB } from '@/lib/date';
-import { SIFAT_SURAT } from '@/lib/constants';
+import { PILIHAN_PERIHAL, SIFAT_SURAT } from '@/lib/constants';
 import type { MasterKlasifikasi, SuratKeluar } from '@/types/kwarran';
 import FileUploadField from '@/components/FileUploadField';
-import { ExternalLink, Loader2, Plus, Search, Trash2, X } from 'lucide-react';
+import { ExternalLink, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 
-const PILIHAN_PERIHAL = [
-  'Undangan',
-  'Surat Mandat',
-  'Surat Edaran',
-  'Pemberitahuan',
-  'Permohonan',
-  'Rekomendasi',
-  'Surat Pengantar',
-  'Surat Tugas',
-  'Keterangan',
-  'Lainnya',
-];
+const EMPTY_FORM = {
+  nomor_surat: '',
+  tanggal_surat: getTodayWIB(),
+  tujuan_surat: '',
+  perihal: 'Undangan',
+  klasifikasi: '',
+  sifat: 'biasa' as SuratKeluar['sifat'],
+  file_url: '',
+};
 
 export default function SuratKeluarPage() {
   const { user } = useAuth();
@@ -39,17 +37,10 @@ export default function SuratKeluarPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const [form, setForm] = useState({
-    nomor_surat: '',
-    tanggal_surat: getTodayWIB(),
-    tujuan_surat: '',
-    perihal: 'Undangan',
-    klasifikasi: '',
-    sifat: 'biasa' as SuratKeluar['sifat'],
-    file_url: '',
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
 
   const loadData = async () => {
     setLoading(true);
@@ -73,25 +64,52 @@ export default function SuratKeluarPage() {
     loadData();
   }, []);
 
+  const openCreateForm = () => {
+    setEditingId(null);
+    setForm({
+      ...EMPTY_FORM,
+      tanggal_surat: getTodayWIB(),
+    });
+    setShowForm(true);
+  };
+
+  const openEditForm = (item: SuratKeluar) => {
+    setEditingId(item.id || null);
+    setForm({
+      nomor_surat: item.nomor_surat || '',
+      tanggal_surat: item.tanggal_surat || getTodayWIB(),
+      tujuan_surat: item.tujuan_surat || '',
+      perihal: item.perihal || 'Undangan',
+      klasifikasi: item.klasifikasi || '',
+      sifat: item.sifat || 'biasa',
+      file_url: item.file_url || '',
+    });
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await addDoc(collection(db, 'surat_keluar'), {
-        ...form,
-        created_at: Date.now(),
-        created_by: user?.email || 'unknown',
-      });
-      setShowForm(false);
-      setForm({
-        nomor_surat: '',
-        tanggal_surat: getTodayWIB(),
-        tujuan_surat: '',
-        perihal: 'Undangan',
-        klasifikasi: '',
-        sifat: 'biasa',
-        file_url: '',
-      });
+      if (editingId) {
+        await updateDoc(doc(db, 'surat_keluar', editingId), {
+          ...form,
+        });
+      } else {
+        await addDoc(collection(db, 'surat_keluar'), {
+          ...form,
+          created_at: Date.now(),
+          created_by: user?.email || 'unknown',
+        });
+      }
+      closeForm();
       await loadData();
     } catch (err) {
       console.error('Gagal menyimpan surat keluar:', err);
@@ -132,8 +150,8 @@ export default function SuratKeluarPage() {
         </div>
         <button
           type="button"
-          onClick={() => setShowForm((prev) => !prev)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm transition-colors"
+          onClick={showForm ? closeForm : openCreateForm}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm transition-all"
         >
           {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
           {showForm ? 'Tutup Form' : 'Catat Surat Keluar'}
@@ -145,7 +163,9 @@ export default function SuratKeluarPage() {
           onSubmit={handleSubmit}
           className="bg-white rounded-xl border border-slate-200 p-5 space-y-4"
         >
-          <h2 className="text-sm font-semibold text-slate-900">Form Pencatatan Surat Keluar</h2>
+          <h2 className="text-sm font-semibold text-slate-900">
+            {editingId ? 'Edit Data Surat Keluar' : 'Form Pencatatan Surat Keluar'}
+          </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">Nomor Surat *</label>
@@ -239,7 +259,7 @@ export default function SuratKeluarPage() {
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setShowForm(false)}
+              onClick={closeForm}
               className="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50"
             >
               Batal
@@ -250,7 +270,7 @@ export default function SuratKeluarPage() {
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm disabled:opacity-60"
             >
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-              Simpan Surat Keluar
+              {editingId ? 'Simpan Perubahan' : 'Simpan Surat Keluar'}
             </button>
           </div>
         </form>
@@ -317,6 +337,14 @@ export default function SuratKeluarPage() {
                           <ExternalLink className="w-4 h-4" />
                         </a>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => openEditForm(item)}
+                        className="p-1.5 text-blue-700 hover:bg-blue-50 rounded-lg mr-1"
+                        title="Edit"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id)}

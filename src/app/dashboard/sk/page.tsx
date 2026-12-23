@@ -17,7 +17,16 @@ import { useAuth } from '@/context/AuthContext';
 import { formatTanggalIndo, getTodayWIB } from '@/lib/date';
 import type { SuratKeputusan } from '@/types/kwarran';
 import FileUploadField from '@/components/FileUploadField';
-import { ExternalLink, Loader2, Plus, Search, Trash2, X } from 'lucide-react';
+import { ExternalLink, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+
+const EMPTY_FORM = {
+  nomor_sk: '',
+  tanggal_sk: getTodayWIB(),
+  tentang: '',
+  masa_bakti: '',
+  status_sk: 'aktif' as SuratKeputusan['status_sk'],
+  file_url: '',
+};
 
 export default function SkPage() {
   const { user } = useAuth();
@@ -25,16 +34,10 @@ export default function SkPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const [form, setForm] = useState({
-    nomor_sk: '',
-    tanggal_sk: getTodayWIB(),
-    tentang: '',
-    masa_bakti: '',
-    status_sk: 'aktif' as SuratKeputusan['status_sk'],
-    file_url: '',
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
 
   const loadData = async () => {
     setLoading(true);
@@ -54,24 +57,51 @@ export default function SkPage() {
     loadData();
   }, []);
 
+  const openCreateForm = () => {
+    setEditingId(null);
+    setForm({
+      ...EMPTY_FORM,
+      tanggal_sk: getTodayWIB(),
+    });
+    setShowForm(true);
+  };
+
+  const openEditForm = (item: SuratKeputusan) => {
+    setEditingId(item.id || null);
+    setForm({
+      nomor_sk: item.nomor_sk || '',
+      tanggal_sk: item.tanggal_sk || getTodayWIB(),
+      tentang: item.tentang || '',
+      masa_bakti: item.masa_bakti || '',
+      status_sk: item.status_sk || 'aktif',
+      file_url: item.file_url || '',
+    });
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await addDoc(collection(db, 'surat_keputusan'), {
-        ...form,
-        created_at: Date.now(),
-        created_by: user?.email || 'unknown',
-      });
-      setShowForm(false);
-      setForm({
-        nomor_sk: '',
-        tanggal_sk: getTodayWIB(),
-        tentang: '',
-        masa_bakti: '',
-        status_sk: 'aktif',
-        file_url: '',
-      });
+      if (editingId) {
+        await updateDoc(doc(db, 'surat_keputusan', editingId), {
+          ...form,
+        });
+      } else {
+        await addDoc(collection(db, 'surat_keputusan'), {
+          ...form,
+          created_at: Date.now(),
+          created_by: user?.email || 'unknown',
+        });
+      }
+      closeForm();
       await loadData();
     } catch (err) {
       console.error('Gagal menyimpan SK:', err);
@@ -120,8 +150,8 @@ export default function SkPage() {
         </div>
         <button
           type="button"
-          onClick={() => setShowForm((prev) => !prev)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm transition-colors"
+          onClick={showForm ? closeForm : openCreateForm}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm transition-all"
         >
           {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
           {showForm ? 'Tutup Form' : 'Input SK Baru'}
@@ -133,7 +163,9 @@ export default function SkPage() {
           onSubmit={handleSubmit}
           className="bg-white rounded-xl border border-slate-200 p-5 space-y-4"
         >
-          <h2 className="text-sm font-semibold text-slate-900">Form Input Surat Keputusan (SK)</h2>
+          <h2 className="text-sm font-semibold text-slate-900">
+            {editingId ? 'Edit Data Surat Keputusan (SK)' : 'Form Input Surat Keputusan (SK)'}
+          </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">Nomor SK *</label>
@@ -202,7 +234,7 @@ export default function SkPage() {
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setShowForm(false)}
+              onClick={closeForm}
               className="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50"
             >
               Batal
@@ -213,7 +245,7 @@ export default function SkPage() {
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm disabled:opacity-60"
             >
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-              Simpan SK
+              {editingId ? 'Simpan Perubahan' : 'Simpan SK'}
             </button>
           </div>
         </form>
@@ -285,6 +317,14 @@ export default function SkPage() {
                           <ExternalLink className="w-4 h-4" />
                         </a>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => openEditForm(item)}
+                        className="p-1.5 text-blue-700 hover:bg-blue-50 rounded-lg mr-1"
+                        title="Edit"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id)}
