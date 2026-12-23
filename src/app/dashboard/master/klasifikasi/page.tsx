@@ -3,34 +3,52 @@
 
 import { useEffect, useState } from 'react';
 import {
-  collection,
   addDoc,
+  collection,
   deleteDoc,
   doc,
   getDocs,
   orderBy,
   query,
+  updateDoc,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { MasterGudep, MasterKlasifikasi } from '@/types/kwarran';
-import { Loader2, Plus, Trash2, FolderKanban, Building2 } from 'lucide-react';
+import type { MasterKlasifikasi } from '@/types/kwarran';
+import { Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 
-export default function MasterDataPage() {
-  const [tab, setTab] = useState<'klasifikasi' | 'gudep'>('klasifikasi');
+interface MasterGudep {
+  id?: string;
+  nomor_gudep: string;
+  nama_pangkalan: string;
+  alamat?: string;
+  created_at?: number;
+}
+
+const EMPTY_KLASIFIKASI = {
+  kode: '',
+  nama: '',
+};
+
+const EMPTY_GUDEP = {
+  nomor_gudep: '',
+  nama_pangkalan: '',
+  alamat: '',
+};
+
+export default function KlasifikasiGudepPage() {
+  const [klasifikasiList, setKlasifikasiList] = useState<MasterKlasifikasi[]>([]);
+  const [gudepList, setGudepList] = useState<MasterGudep[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [klasifikasiList, setKlasifikasiList] = useState<MasterKlasifikasi[]>([]);
-  const [kode, setKode] = useState('');
-  const [namaKlasifikasi, setNamaKlasifikasi] = useState('');
-  const [keterangan, setKeterangan] = useState('');
+  // State Klasifikasi
+  const [klasForm, setKlasForm] = useState(EMPTY_KLASIFIKASI);
+  const [editingKlasId, setEditingKlasId] = useState<string | null>(null);
+  const [savingKlas, setSavingKlas] = useState(false);
 
-  const [gudepList, setGudepList] = useState<MasterGudep[]>([]);
-  const [nomorGudep, setNomorGudep] = useState('');
-  const [namaPangkalan, setNamaPangkalan] = useState('');
-  const [jenjang, setJenjang] = useState<MasterGudep['jenjang']>('SMP/MTs');
-  const [alamatGudep, setAlamatGudep] = useState('');
-
-  const [saving, setSaving] = useState(false);
+  // State Gudep
+  const [gudepForm, setGudepForm] = useState(EMPTY_GUDEP);
+  const [editingGudepId, setEditingGudepId] = useState<string | null>(null);
+  const [savingGudep, setSavingGudep] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -46,7 +64,7 @@ export default function MasterDataPage() {
         gudepSnap.docs.map((d) => ({ id: d.id, ...d.data() } as MasterGudep))
       );
     } catch (err) {
-      console.error('Gagal memuat master data:', err);
+      console.error('Gagal memuat data master:', err);
     } finally {
       setLoading(false);
     }
@@ -56,300 +74,328 @@ export default function MasterDataPage() {
     loadData();
   }, []);
 
-  const handleAddKlasifikasi = async (e: React.FormEvent) => {
+  // --- HANDLER KLASIFIKASI ---
+  const handleEditKlas = (item: MasterKlasifikasi) => {
+    setEditingKlasId(item.id || null);
+    setKlasForm({
+      kode: item.kode || '',
+      nama: item.nama || '',
+    });
+  };
+
+  const cancelEditKlas = () => {
+    setEditingKlasId(null);
+    setKlasForm(EMPTY_KLASIFIKASI);
+  };
+
+  const handleSubmitKlas = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!kode.trim() || !namaKlasifikasi.trim()) return;
-    setSaving(true);
+    setSavingKlas(true);
     try {
-      await addDoc(collection(db, 'master_klasifikasi'), {
-        kode: kode.trim(),
-        nama: namaKlasifikasi.trim(),
-        keterangan: keterangan.trim(),
-      });
-      setKode('');
-      setNamaKlasifikasi('');
-      setKeterangan('');
+      if (editingKlasId) {
+        await updateDoc(doc(db, 'master_klasifikasi', editingKlasId), {
+          kode: klasForm.kode.trim(),
+          nama: klasForm.nama.trim(),
+        });
+      } else {
+        await addDoc(collection(db, 'master_klasifikasi'), {
+          kode: klasForm.kode.trim(),
+          nama: klasForm.nama.trim(),
+          created_at: Date.now(),
+        });
+      }
+      cancelEditKlas();
       await loadData();
     } catch (err) {
-      console.error('Gagal menambah klasifikasi:', err);
+      console.error('Gagal menyimpan klasifikasi:', err);
       alert('Gagal menyimpan klasifikasi.');
     } finally {
-      setSaving(false);
+      setSavingKlas(false);
     }
   };
 
-  const handleAddGudep = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!nomorGudep.trim() || !namaPangkalan.trim()) return;
-    setSaving(true);
+  const handleDeleteKlas = async (id?: string) => {
+    if (!id || !confirm('Yakin ingin menghapus klasifikasi ini?')) return;
     try {
-      await addDoc(collection(db, 'master_gudep'), {
-        nomor_gudep: nomorGudep.trim(),
-        nama_pangkalan: namaPangkalan.trim(),
-        jenjang,
-        alamat: alamatGudep.trim(),
-      });
-      setNomorGudep('');
-      setNamaPangkalan('');
-      setAlamatGudep('');
+      await deleteDoc(doc(db, 'master_klasifikasi', id));
+      if (editingKlasId === id) cancelEditKlas();
       await loadData();
     } catch (err) {
-      console.error('Gagal menambah gudep:', err);
+      console.error('Gagal menghapus klasifikasi:', err);
+    }
+  };
+
+  // --- HANDLER GUDEP ---
+  const handleEditGudep = (item: MasterGudep) => {
+    setEditingGudepId(item.id || null);
+    setGudepForm({
+      nomor_gudep: item.nomor_gudep || '',
+      nama_pangkalan: item.nama_pangkalan || '',
+      alamat: item.alamat || '',
+    });
+  };
+
+  const cancelEditGudep = () => {
+    setEditingGudepId(null);
+    setGudepForm(EMPTY_GUDEP);
+  };
+
+  const handleSubmitGudep = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingGudep(true);
+    try {
+      if (editingGudepId) {
+        await updateDoc(doc(db, 'master_gudep', editingGudepId), {
+          nomor_gudep: gudepForm.nomor_gudep.trim(),
+          nama_pangkalan: gudepForm.nama_pangkalan.trim(),
+          alamat: gudepForm.alamat.trim(),
+        });
+      } else {
+        await addDoc(collection(db, 'master_gudep'), {
+          nomor_gudep: gudepForm.nomor_gudep.trim(),
+          nama_pangkalan: gudepForm.nama_pangkalan.trim(),
+          alamat: gudepForm.alamat.trim(),
+          created_at: Date.now(),
+        });
+      }
+      cancelEditGudep();
+      await loadData();
+    } catch (err) {
+      console.error('Gagal menyimpan data gudep:', err);
       alert('Gagal menyimpan data gudep.');
     } finally {
-      setSaving(false);
+      setSavingGudep(false);
     }
   };
 
-  const handleDelete = async (col: 'master_klasifikasi' | 'master_gudep', id?: string) => {
-    if (!id || !confirm('Yakin ingin menghapus data ini?')) return;
+  const handleDeleteGudep = async (id?: string) => {
+    if (!id || !confirm('Yakin ingin menghapus data gudep ini?')) return;
     try {
-      await deleteDoc(doc(db, col, id));
+      await deleteDoc(doc(db, 'master_gudep', id));
+      if (editingGudepId === id) cancelEditGudep();
       await loadData();
     } catch (err) {
-      console.error('Gagal menghapus data:', err);
+      console.error('Gagal menghapus data gudep:', err);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Master Klasifikasi &amp; Gudep</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Klasifikasi &amp; Data Gudep</h1>
         <p className="text-sm text-slate-500 mt-1">
           Kelola kode klasifikasi persuratan dan daftar pangkalan Gugus Depan se-Kwarran Cigandamekar.
         </p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-2 border-b border-slate-200">
-        <button
-          type="button"
-          onClick={() => setTab('klasifikasi')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-            tab === 'klasifikasi'
-              ? 'border-amber-900 text-amber-900'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <FolderKanban className="w-4 h-4" />
-          Klasifikasi Surat ({klasifikasiList.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('gudep')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-            tab === 'gudep'
-              ? 'border-amber-900 text-amber-900'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Building2 className="w-4 h-4" />
-          Data Gudep ({gudepList.length})
-        </button>
-      </div>
-
-      {tab === 'klasifikasi' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <form
-            onSubmit={handleAddKlasifikasi}
-            className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 h-fit"
-          >
-            <h2 className="text-sm font-semibold text-slate-900">Tambah Klasifikasi</h2>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Kode *</label>
-              <input
-                type="text"
-                required
-                placeholder="mis. 09.18-A"
-                value={kode}
-                onChange={(e) => setKode(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-900/20 focus:border-amber-900"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Nama Klasifikasi *</label>
-              <input
-                type="text"
-                required
-                placeholder="mis. Undangan / Kegiatan"
-                value={namaKlasifikasi}
-                onChange={(e) => setNamaKlasifikasi(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-900/20 focus:border-amber-900"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Keterangan</label>
-              <input
-                type="text"
-                placeholder="Opsional"
-                value={keterangan}
-                onChange={(e) => setKeterangan(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-900/20 focus:border-amber-900"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm disabled:opacity-60"
-            >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-              Simpan Klasifikasi
-            </button>
-          </form>
-
-          <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 overflow-hidden">
-            {loading ? (
-              <div className="p-8 flex justify-center">
-                <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
-              </div>
-            ) : klasifikasiList.length === 0 ? (
-              <p className="p-8 text-center text-sm text-slate-500">
-                Belum ada data klasifikasi. Silakan tambahkan di form sebelah kiri.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
-                  <thead className="bg-slate-50 text-xs text-slate-600 uppercase border-b border-slate-200">
-                    <tr>
-                      <th className="px-4 py-3">Kode</th>
-                      <th className="px-4 py-3">Nama</th>
-                      <th className="px-4 py-3">Keterangan</th>
-                      <th className="px-4 py-3 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {klasifikasiList.map((item) => (
-                      <tr key={item.id} className="hover:bg-slate-50">
-                        <td className="px-4 py-3 font-medium text-slate-900">{item.kode}</td>
-                        <td className="px-4 py-3 text-slate-700">{item.nama}</td>
-                        <td className="px-4 py-3 text-slate-500">{item.keterangan || '-'}</td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleDelete('master_klasifikasi', item.id)}
-                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
-                            title="Hapus"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <form
-            onSubmit={handleAddGudep}
-            className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 h-fit"
-          >
-            <h2 className="text-sm font-semibold text-slate-900">Tambah Pangkalan / Gudep</h2>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Nomor Gudep *</label>
-              <input
-                type="text"
-                required
-                placeholder="mis. 32.045 / 32.046"
-                value={nomorGudep}
-                onChange={(e) => setNomorGudep(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-900/20 focus:border-amber-900"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Nama Pangkalan *</label>
-              <input
-                type="text"
-                required
-                placeholder="mis. MTsN 10 Kuningan"
-                value={namaPangkalan}
-                onChange={(e) => setNamaPangkalan(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-900/20 focus:border-amber-900"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Jenjang</label>
-              <select
-                value={jenjang}
-                onChange={(e) => setJenjang(e.target.value as MasterGudep['jenjang'])}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-900/20 focus:border-amber-900"
+      {/* SECTION 1: KLASIFIKASI SURAT */}
+      <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="p-5 border-b border-slate-200">
+          <h2 className="text-base font-semibold text-slate-900">Master Klasifikasi Surat</h2>
+          <form onSubmit={handleSubmitKlas} className="mt-4 flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              required
+              placeholder="Kode (mis. 09.18-A)"
+              value={klasForm.kode}
+              onChange={(e) => setKlasForm({ ...klasForm, kode: e.target.value })}
+              className="sm:w-44 px-3 py-2 text-sm rounded-lg border border-slate-300"
+            />
+            <input
+              type="text"
+              required
+              placeholder="Nama Klasifikasi (mis. Administrasi Umum)"
+              value={klasForm.nama}
+              onChange={(e) => setKlasForm({ ...klasForm, nama: e.target.value })}
+              className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-300"
+            />
+            <div className="flex gap-2">
+              {editingKlasId && (
+                <button
+                  type="button"
+                  onClick={cancelEditKlas}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50"
+                >
+                  <X className="w-4 h-4" />
+                  Batal
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={savingKlas}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm disabled:opacity-60 whitespace-nowrap"
               >
-                <option value="SD/MI">SD/MI</option>
-                <option value="SMP/MTs">SMP/MTs</option>
-                <option value="SMA/MA/SMK">SMA/MA/SMK</option>
-                <option value="PT/Saka">PT/Saka</option>
-              </select>
+                {savingKlas ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : editingKlasId ? (
+                  <Pencil className="w-4 h-4" />
+                ) : (
+                  <Plus className="w-4 h-4" />
+                )}
+                {editingKlasId ? 'Simpan' : 'Tambah'}
+              </button>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Alamat / Desa</label>
+          </form>
+        </div>
+
+        {loading ? (
+          <div className="p-8 flex justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-orange-600" />
+          </div>
+        ) : klasifikasiList.length === 0 ? (
+          <p className="p-8 text-center text-sm text-slate-500">Belum ada data klasifikasi.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 text-xs text-slate-600 uppercase border-b border-slate-200">
+                <tr>
+                  <th className="px-5 py-3 w-40">Kode</th>
+                  <th className="px-5 py-3">Nama Klasifikasi</th>
+                  <th className="px-5 py-3 text-right w-28">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {klasifikasiList.map((item) => (
+                  <tr
+                    key={item.id}
+                    className={`hover:bg-slate-50 ${editingKlasId === item.id ? 'bg-orange-50/60' : ''}`}
+                  >
+                    <td className="px-5 py-3 font-medium text-slate-900">{item.kode}</td>
+                    <td className="px-5 py-3 text-slate-700">{item.nama}</td>
+                    <td className="px-5 py-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleEditKlas(item)}
+                        className="p-1.5 text-blue-700 hover:bg-blue-50 rounded-lg mr-1"
+                        title="Edit"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteKlas(item.id)}
+                        className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
+                        title="Hapus"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* SECTION 2: DATA GUDEP */}
+      <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="p-5 border-b border-slate-200">
+          <h2 className="text-base font-semibold text-slate-900">Data Gugus Depan (Gudep)</h2>
+          <form onSubmit={handleSubmitGudep} className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input
+              type="text"
+              required
+              placeholder="No. Gudep (mis. 32.045 / 32.046)"
+              value={gudepForm.nomor_gudep}
+              onChange={(e) => setGudepForm({ ...gudepForm, nomor_gudep: e.target.value })}
+              className="px-3 py-2 text-sm rounded-lg border border-slate-300"
+            />
+            <input
+              type="text"
+              required
+              placeholder="Nama Pangkalan (mis. MTsN 10 Kuningan)"
+              value={gudepForm.nama_pangkalan}
+              onChange={(e) => setGudepForm({ ...gudepForm, nama_pangkalan: e.target.value })}
+              className="px-3 py-2 text-sm rounded-lg border border-slate-300"
+            />
+            <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="Opsional"
-                value={alamatGudep}
-                onChange={(e) => setAlamatGudep(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-900/20 focus:border-amber-900"
+                placeholder="Alamat (opsional)"
+                value={gudepForm.alamat}
+                onChange={(e) => setGudepForm({ ...gudepForm, alamat: e.target.value })}
+                className="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg border border-slate-300"
               />
+              {editingGudepId && (
+                <button
+                  type="button"
+                  onClick={cancelEditGudep}
+                  className="inline-flex items-center px-3 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50"
+                  title="Batal Edit"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={savingGudep}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm disabled:opacity-60 whitespace-nowrap"
+              >
+                {savingGudep ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : editingGudepId ? (
+                  <Pencil className="w-4 h-4" />
+                ) : (
+                  <Plus className="w-4 h-4" />
+                )}
+                {editingGudepId ? 'Simpan' : 'Tambah'}
+              </button>
             </div>
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-gradient-to-r from-amber-900 to-orange-600 text-white hover:from-amber-950 hover:to-orange-700 shadow-sm disabled:opacity-60"
-            >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-              Simpan Gudep
-            </button>
           </form>
-
-          <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 overflow-hidden">
-            {loading ? (
-              <div className="p-8 flex justify-center">
-                <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
-              </div>
-            ) : gudepList.length === 0 ? (
-              <p className="p-8 text-center text-sm text-slate-500">
-                Belum ada data Gudep. Silakan tambahkan di form sebelah kiri.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
-                  <thead className="bg-slate-50 text-xs text-slate-600 uppercase border-b border-slate-200">
-                    <tr>
-                      <th className="px-4 py-3">No. Gudep</th>
-                      <th className="px-4 py-3">Pangkalan</th>
-                      <th className="px-4 py-3">Jenjang</th>
-                      <th className="px-4 py-3">Alamat</th>
-                      <th className="px-4 py-3 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {gudepList.map((item) => (
-                      <tr key={item.id} className="hover:bg-slate-50">
-                        <td className="px-4 py-3 font-medium text-slate-900">{item.nomor_gudep}</td>
-                        <td className="px-4 py-3 text-slate-700">{item.nama_pangkalan}</td>
-                        <td className="px-4 py-3 text-slate-600">{item.jenjang}</td>
-                        <td className="px-4 py-3 text-slate-500">{item.alamat || '-'}</td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleDelete('master_gudep', item.id)}
-                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
-                            title="Hapus"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
         </div>
-      )}
+
+        {loading ? (
+          <div className="p-8 flex justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-orange-600" />
+          </div>
+        ) : gudepList.length === 0 ? (
+          <p className="p-8 text-center text-sm text-slate-500">Belum ada data gudep.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 text-xs text-slate-600 uppercase border-b border-slate-200">
+                <tr>
+                  <th className="px-5 py-3 w-44">No. Gudep</th>
+                  <th className="px-5 py-3">Nama Pangkalan</th>
+                  <th className="px-5 py-3">Alamat</th>
+                  <th className="px-5 py-3 text-right w-28">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {gudepList.map((item) => (
+                  <tr
+                    key={item.id}
+                    className={`hover:bg-slate-50 ${editingGudepId === item.id ? 'bg-orange-50/60' : ''}`}
+                  >
+                    <td className="px-5 py-3 font-medium text-slate-900">{item.nomor_gudep}</td>
+                    <td className="px-5 py-3 text-slate-800">{item.nama_pangkalan}</td>
+                    <td className="px-5 py-3 text-slate-600">{item.alamat || '-'}</td>
+                    <td className="px-5 py-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleEditGudep(item)}
+                        className="p-1.5 text-blue-700 hover:bg-blue-50 rounded-lg mr-1"
+                        title="Edit"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteGudep(item.id)}
+                        className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
+                        title="Hapus"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
